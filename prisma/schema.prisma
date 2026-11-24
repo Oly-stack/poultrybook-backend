@@ -1,0 +1,10 @@
+// PoultryBook Prisma schema
+// Prisma 7 + CommonJS (prisma-client-js generator)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
