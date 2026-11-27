@@ -8,6 +8,14 @@ const app = express();
 app.use(cors());
 app.use(express.json()); // <-- Crucial: this allows Express to read JSON bodies
 
+app.get('/', (req, res) => {
+  res.json({ 
+    message: "Welcome to the PoultryBook API", 
+    status: "Live",
+    documentation: "API routes start at /api/auth, /api/flocks, etc."
+  });
+});
+
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'poultrybook-backend', time: new Date().toISOString() });
 });
