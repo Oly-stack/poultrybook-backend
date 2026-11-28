@@ -4,7 +4,7 @@ require("dotenv").config();
 const morgan = require("morgan");
 
 const authRoutes = require("./routes/auth");
-const flockRoutes = require("./routes/flocks");
+const flockRoutes = require("./routes/flocksRoute");
 
 const app = express();
 app.use(cors());
