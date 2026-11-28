@@ -1,8 +1,10 @@
 const express = require('express');
 const cors = require('cors');
+const router = require('./routes/members');
 require('dotenv').config();
 
 const authRoutes = require('./routes/auth');
+const adjustmentsRoutes = require('./routes/adjustments');
 
 const app = express();
 app.use(cors());
@@ -13,6 +15,8 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/members', router);
+app.use('/api/adjustments', adjustmentsRoutes);
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
