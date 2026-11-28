@@ -12,7 +12,7 @@ app.use(cors());
 app.use(express.json()); // <-- Crucial: this allows Express to read JSON bodies
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'poultrybook-backend', time: new Date().toISOString() });
+  res.json({ status: 'ok', service: 'poultrybook-backend', time: new Date().toISOString()});
 });
 
 app.use('/api/auth', authRoutes);

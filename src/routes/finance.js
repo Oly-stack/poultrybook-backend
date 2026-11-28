@@ -39,7 +39,7 @@ router.post("/expenses", authMiddleware, async (req, res) => {
         expenseDate: expenseDate
           ? new Date(expenseDate)
           : undefined,
-        note,
+        note, createdById: req.user.userId,
       },
     });
 
@@ -113,7 +113,7 @@ router.post("/sales", authMiddleware, async (req, res) => {
         saleDate: saleDate
           ? new Date(saleDate)
           : undefined,
-        note,
+        note, createdById: req.user.userId,
       },
     });
 
