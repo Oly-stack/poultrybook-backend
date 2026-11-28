@@ -19,6 +19,14 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.get('/', (req, res) => {
+  res.json({ 
+    message: "Welcome to the PoultryBook API", 
+    status: "Live",
+    documentation: "API routes start at /api/auth, /api/flocks, etc."
+  });
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/flocks", flockRoutes);
 
