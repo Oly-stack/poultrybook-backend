@@ -4,6 +4,7 @@ require("dotenv").config();
 const morgan = require("morgan");
 
 const authRoutes = require("./routes/auth");
+const farmRoutes = require("./routes/farmsRoute");
 const flockRoutes = require("./routes/flocksRoute");
 
 const app = express();
@@ -20,6 +21,7 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/farms", farmRoutes);
 app.use("/api/flocks", flockRoutes);
 
 const PORT = process.env.PORT || 4000;
