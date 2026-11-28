@@ -1,25 +1,21 @@
-
 const express = require('express');
 const cors = require('cors');
-const router = require('./routes/members');
 require('dotenv').config();
-
-const authRoutes = require('./routes/auth');
-const adjustmentsRoutes = require('./routes/adjustments');
-const express = require("express");
-const cors = require("cors");
-require("dotenv").config();
 const morgan = require("morgan");
 
-const authRoutes = require("./routes/auth");
-const farmRoutes = require("./routes/farmsRoute");
-const flockRoutes = require("./routes/flocksRoute");
+// Import routes
+const auth = require("./routes/auth");
+const router = require('./routes/members'); 
+const adjustments = require('./routes/adjustments');
+const farmsRoute = require("./routes/farmsRoute");
+const flocksRoute = require("./routes/flocksRoute");
 
 const app = express();
 app.use(cors());
-app.use(express.json()); // <-- Crucial: this allows Express to read JSON bodies
+app.use(express.json()); 
 app.use(morgan("dev"));
 
+// Health Check
 app.get("/health", (req, res) => {
   res.json({
     status: "ok",
@@ -28,11 +24,14 @@ app.get("/health", (req, res) => {
   });
 });
 
-
-app.use('/api/auth', authRoutes);
+// Mount Routes (No .js here!)
+app.use("/api/auth", auth);
 app.use('/api/members', router);
-app.use('/api/adjustments', adjustmentsRoutes);
+app.use('/api/adjustments', adjustments);
+app.use("/api/farms", farmsRoute);
+app.use("/api/flocks", flocksRoute);
 
+// Root Route
 app.get('/', (req, res) => {
   res.json({ 
     message: "Welcome to the PoultryBook API", 
@@ -40,11 +39,6 @@ app.get('/', (req, res) => {
     documentation: "API routes start at /api/auth, /api/flocks, etc."
   });
 });
-
-app.use("/api/auth", authRoutes);
-app.use("/api/farms", farmRoutes);
-app.use("/api/flocks", flockRoutes);
-
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

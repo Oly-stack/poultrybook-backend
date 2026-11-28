@@ -5,7 +5,7 @@ const {
   createFarm,
   updateFarm,
   deleteFarm,
-} = require("../controllers/flockController");
+} = require("../controllers/farmsController");
 
 const router = express.Router();
 
