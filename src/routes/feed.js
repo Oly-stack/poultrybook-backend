@@ -58,7 +58,7 @@ router.post("/stock", authMiddleware, async (req, res) => {
       unit,
       cost,
       receivedDate,
-    } = req.body; console.log("Request body:", req.body); console.log("Unit Received:", unit);
+    } = req.body;
 
     const feedStock = await prisma.feedStock.create({
       data: {
