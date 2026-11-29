@@ -1,23 +1,24 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 const morgan = require("morgan");
-const syncRoutes = require('./routes/sync');
-require('dotenv').config();
+const syncRoutes = require("./routes/sync");
+require("dotenv").config();
 
 // Import all routes
 const authRoutes = require("./routes/auth");
-const membersRoutes = require('./routes/members'); 
-const adjustmentsRoutes = require('./routes/adjustments');
+const membersRoutes = require("./routes/members");
+const adjustmentsRoutes = require("./routes/adjustments");
 const farmsRoutes = require("./routes/farmsRoute");
 const flocksRoutes = require("./routes/flocksRoute");
-const feedRoutes = require('./routes/feed');
-const financeRoutes = require('./routes/finance');
+const dailyLogsRoute = require("./routes/dailyLogsRoute");
+const feedRoutes = require("./routes/feed");
+const financeRoutes = require("./routes/finance");
 
 const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json()); 
+app.use(express.json());
 app.use(morgan("dev"));
 
 // Health Check
@@ -30,21 +31,22 @@ app.get("/health", (req, res) => {
 });
 
 // Mount Routes
-app.use("/api/auth", authRoutes);
-app.use('/api/members', membersRoutes);
-app.use('/api/adjustments', adjustmentsRoutes);
-app.use("/api/farms", farmsRoutes);
-app.use("/api/flocks", flocksRoutes);
-app.use("/api/feed", feedRoutes);
-app.use("/api/finance", financeRoutes);
-app.use("/api/sync", syncRoutes);
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/members", membersRoutes);
+app.use("/api/v1/adjustments", adjustmentsRoutes);
+app.use("/api/v1/farms", farmsRoutes);
+app.use("/api/v1/flocks", flocksRoutes);
+app.use("/api/v1/logs", flocksRoutes);
+app.use("/api/v1/feed", feedRoutes);
+app.use("/api/v1/finance", financeRoutes);
+app.use("/api/v1/sync", syncRoutes);
 
 // Root Route
-app.get('/', (req, res) => {
-  res.json({ 
-    message: "Welcome to the PoultryBook API", 
+app.get("/", (req, res) => {
+  res.json({
+    message: "Welcome to the PoultryBook API",
     status: "Live",
-    documentation: "API routes start at /api/auth, /api/flocks, etc."
+    documentation: "API routes start at /api/auth, /api/flocks, etc.",
   });
 });
 
