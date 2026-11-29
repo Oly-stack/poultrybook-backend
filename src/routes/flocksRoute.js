@@ -1,5 +1,5 @@
 const express = require("express");
-
+const authenticate = require("../middleware/auth");
 const {
   createFlock,
   getAllFlocksPerFarm,
@@ -14,10 +14,10 @@ router.get("/:farmId", getAllFlocksPerFarm);
 //get a flock belonging to a particulr farm
 
 // Create a new flock using /api/flocks as endpoint
-router.post("/", createFlock);
+router.post("/", authenticate, createFlock);
 
 //Update flock status using /api/flocks/:flockId/status as endpoint
-router.patch("/:flockId/status", updateFlock);
+router.patch("/:flockId/status", authenticate, updateFlock);
 
 //Delete flock
 
