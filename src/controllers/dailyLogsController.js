@@ -1,3 +1,5 @@
+const prisma = require("../prisma");
+
 async function createLog(req, res) {
   try {
     const {
