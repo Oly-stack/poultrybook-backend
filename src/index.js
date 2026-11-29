@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require("morgan");
+const syncRoutes = require('./routes/sync');
 require('dotenv').config();
 
 // Import all routes
@@ -36,6 +37,7 @@ app.use("/api/farms", farmsRoutes);
 app.use("/api/flocks", flocksRoutes);
 app.use("/api/feed", feedRoutes);
 app.use("/api/finance", financeRoutes);
+app.use("/api/sync", syncRoutes);
 
 // Root Route
 app.get('/', (req, res) => {
