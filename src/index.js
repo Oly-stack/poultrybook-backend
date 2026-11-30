@@ -14,6 +14,8 @@ const feedRoutes = require("./routes/feed");
 const financeRoutes = require("./routes/finance");
 const syncRoutes = require("./routes/sync");
 
+const vaccinationsRoutes = require("./routes/vaccinations");
+
 const app = express();
 
 // Middleware
@@ -40,6 +42,7 @@ app.use("/api/v1/logs", dailyLogsRoute);
 app.use("/api/v1/feed", feedRoutes);
 app.use("/api/v1/finance", financeRoutes);
 app.use("/api/v1/sync", syncRoutes);
+app.use("/api/v1/vaccinations", vaccinationsRoutes);
 
 // Root Route
 app.get("/", (req, res) => {
