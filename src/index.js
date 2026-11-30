@@ -13,14 +13,23 @@ const dailyLogsRoute = require("./routes/dailyLogsRoute");
 const feedRoutes = require("./routes/feed");
 const financeRoutes = require("./routes/finance");
 const syncRoutes = require("./routes/sync");
+
 const vaccinationsRoutes = require("./routes/vaccinations");
 
 const app = express();
-app.use(cors());
-app.use(express.json()); // <-- Crucial: this allows Express to read JSON bodies
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'poultrybook-backend', time: new Date().toISOString() });
+// Middleware
+app.use(cors());
+app.use(express.json());
+app.use(morgan("dev"));
+
+// Health Check
+app.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    service: "poultrybook-backend",
+    time: new Date().toISOString(),
+  });
 });
 
 // Mount Routes (Version 1)
