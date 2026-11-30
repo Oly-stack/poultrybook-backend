@@ -1,10 +1,19 @@
-const express = require('express');
-const cors = require('cors');
-const router = require('./routes/members');
-require('dotenv').config();
+const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+require("dotenv").config();
 
-const authRoutes = require('./routes/auth');
-const adjustmentsRoutes = require('./routes/adjustments');
+// Import all routes cleanly
+const authRoutes = require("./routes/auth");
+const membersRoutes = require("./routes/members");
+const adjustmentsRoutes = require("./routes/adjustments");
+const farmsRoutes = require("./routes/farmsRoute");
+const flocksRoutes = require("./routes/flocksRoute");
+const dailyLogsRoute = require("./routes/dailyLogsRoute");
+const feedRoutes = require("./routes/feed");
+const financeRoutes = require("./routes/finance");
+const syncRoutes = require("./routes/sync");
+const vaccinationsRoutes = require("./routes/vaccinations");
 
 const app = express();
 app.use(cors());
@@ -14,10 +23,29 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'poultrybook-backend', time: new Date().toISOString() });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/members', router);
-app.use('/api/adjustments', adjustmentsRoutes);
+// Mount Routes (Version 1)
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/members", membersRoutes);
+app.use("/api/v1/adjustments", adjustmentsRoutes);
+app.use("/api/v1/farms", farmsRoutes);
+app.use("/api/v1/flocks", flocksRoutes);
+app.use("/api/v1/logs", dailyLogsRoute);
+app.use("/api/v1/feed", feedRoutes);
+app.use("/api/v1/finance", financeRoutes);
+app.use("/api/v1/sync", syncRoutes);
+app.use("/api/v1/vaccinations", vaccinationsRoutes);
 
+// Root Route
+app.get("/", (req, res) => {
+  res.json({
+    message: "Welcome to the PoultryBook API",
+    status: "Live",
+    version: "v1",
+    documentation: "API routes start at /api/v1/auth, /api/v1/flocks, etc.",
+  });
+});
+
+// Start Server
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
   console.log(`PoultryBook backend running on http://localhost:${PORT}`);
