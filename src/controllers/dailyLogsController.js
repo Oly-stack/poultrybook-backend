@@ -1,3 +1,4 @@
+const prisma = require("../prisma");
 async function createLog(req, res) {
   try {
     const {
@@ -19,10 +20,10 @@ async function createLog(req, res) {
     } = req.body;
 
     // Validate required fields
-    if (!clientUuid || !flockId || !createdById) {
+    if (!clientUuid || !flockId) {
       return res.status(400).json({
         success: false,
-        message: "clientUuid, flockId and createdById are required",
+        message: "clientUuid and flockId are required",
       });
     }
 
@@ -91,7 +92,7 @@ async function createLog(req, res) {
     // Check whether user exists
     const user = await prisma.user.findUnique({
       where: {
-        id: createdById,
+        id: req.user.userId,
       },
     });
 
@@ -141,7 +142,7 @@ async function createLog(req, res) {
         medicationNote: medicationNote ?? null,
         notes: notes ?? null,
 
-        createdById: req.user.id,
+        createdById: req.user.userId,
       },
       include: {
         flock: true,
@@ -156,6 +157,7 @@ async function createLog(req, res) {
       data: dailyLog,
     });
   } catch (error) {
+    console.error("Create daily log error:", error);
     // Handle duplicate daily log or client UUID
     if (error.code === "P2002") {
       const target = error.meta?.target || [];

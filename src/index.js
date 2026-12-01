@@ -13,6 +13,7 @@ const dailyLogsRoute = require("./routes/dailyLogsRoute");
 const feedRoutes = require("./routes/feed");
 const financeRoutes = require("./routes/finance");
 const syncRoutes = require("./routes/sync");
+const metricRoutes = require("./routes/metrics")
 
 const vaccinationsRoutes = require("./routes/vaccinations");
 
@@ -42,6 +43,7 @@ app.use("/api/v1/logs", dailyLogsRoute);
 app.use("/api/v1/feed", feedRoutes);
 app.use("/api/v1/finance", financeRoutes);
 app.use("/api/v1/sync", syncRoutes);
+app.use("/api/v1/metrics", metricRoutes);
 app.use("/api/v1/vaccinations", vaccinationsRoutes);
 
 // Root Route
