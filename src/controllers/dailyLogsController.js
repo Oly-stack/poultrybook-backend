@@ -141,7 +141,7 @@ async function createLog(req, res) {
         medicationNote: medicationNote ?? null,
         notes: notes ?? null,
 
-        createdById: req.user.id,
+        createdById: req.user.userId,
       },
       include: {
         flock: true,
