@@ -9,6 +9,11 @@ router.get("/:flockId", authMiddleware, async (req, res) => {
   try {
     const { flockId } = req.params;
 
+    // Standardise dates to YYYY-MM-DD
+const getDateKey = (date) => {
+  return new Date(date).toISOString().slice(0, 10);
+};
+
     // Fetch flock, daily logs and adjustments
     const flock = await prisma.flock.findUnique({
       where: { id: flockId },
@@ -96,56 +101,88 @@ const totalFeedConsumed = flock.dailyLogs.reduce((total, log) => {
         ? (totalEggs / currentLiveBirds) * 100
         : null;
 
-      // Calculate daily Hen-Day Production (Layers only)
+        
+    // Create chronological event timeline
+    const timeline = new Map();
+
+    const getOrCreateDay = (date) => {
+    const dateKey = getDateKey(date);
+
+    if (!timeline.has(dateKey)) {
+    timeline.set(dateKey, {
+      deaths: 0,
+      additions: 0,
+      sold: 0,
+      transferredOut: 0,
+      eggsProduced: 0,
+      hasDailyLog: false,
+    });
+  }
+
+  return timeline.get(dateKey);
+};
+
+// Add daily log events
+flock.dailyLogs.forEach((log) => {
+  const day = getOrCreateDay(log.logDate);
+
+  day.deaths += log.mortalityCount;
+  day.eggsProduced += log.eggsGood;
+  day.hasDailyLog = true;
+});
+
+
+
+// Add flock adjustment events
+flock.adjustments.forEach((adjustment) => {
+  const day = getOrCreateDay(adjustment.adjustmentDate);
+
+  if (adjustment.type === "ADDITION") {
+    day.additions += adjustment.quantity;
+  }
+
+  if (adjustment.type === "SOLD") {
+    day.sold += adjustment.quantity;
+  }
+
+  if (adjustment.type === "TRANSFER_OUT") {
+    day.transferredOut += adjustment.quantity;
+  }
+});
+
+
+// Process events chronologically
 let runningBirdCount = startingQuantity;
 
-const dailyProduction = flock.dailyLogs
-  .sort((a, b) => new Date(a.logDate) - new Date(b.logDate))
-  .map((log) => {
-    const logDate = new Date(log.logDate);
+const dailyProduction = [];
 
-    // Apply adjustments recorded on or before this log date
-    const relevantAdjustments = flock.adjustments.filter(
-      (adjustment) =>
-        new Date(adjustment.adjustmentDate) <= logDate
-    );
+const sortedDates = Array.from(timeline.keys()).sort();
 
-    const totalAdditionsByDate = relevantAdjustments
-      .filter((adjustment) => adjustment.type === "ADDITION")
-      .reduce((total, adjustment) => total + adjustment.quantity, 0);
+sortedDates.forEach((date) => {
+  const day = timeline.get(date);
 
-    const totalSoldByDate = relevantAdjustments
-      .filter((adjustment) => adjustment.type === "SOLD")
-      .reduce((total, adjustment) => total + adjustment.quantity, 0);
+  // Update the flock population
+  runningBirdCount += day.additions;
+  runningBirdCount -= day.deaths;
+  runningBirdCount -= day.sold;
+  runningBirdCount -= day.transferredOut;
 
-    const totalTransferredByDate = relevantAdjustments
-      .filter((adjustment) => adjustment.type === "TRANSFER_OUT")
-      .reduce((total, adjustment) => total + adjustment.quantity, 0);
-
-    const totalDeathsByDate = flock.dailyLogs
-      .filter((dailyLog) => new Date(dailyLog.logDate) <= logDate)
-      .reduce((total, dailyLog) => total + dailyLog.mortalityCount, 0);
-
-    runningBirdCount =
-      startingQuantity +
-      totalAdditionsByDate -
-      totalDeathsByDate -
-      totalSoldByDate -
-      totalTransferredByDate;
-
+  // Generate production metrics only for dates with daily logs
+  if (day.hasDailyLog) {
     const dailyHDP =
       flock.birdType.code === "LAYERS" && runningBirdCount > 0
-        ? (log.eggsGood / runningBirdCount) * 100
+        ? (day.eggsProduced / runningBirdCount) * 100
         : null;
 
-    return {
-      date: log.logDate,
+    dailyProduction.push({
+      date,
       liveBirds: runningBirdCount,
-      eggsProduced: log.eggsGood,
+      eggsProduced: day.eggsProduced,
       henDayProductionPercentage:
         dailyHDP !== null ? Number(dailyHDP.toFixed(2)) : null,
-    };
-  });  
+    });
+  }
+});
 
     // Return metrics
     res.status(200).json({
