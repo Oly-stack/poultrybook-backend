@@ -14,6 +14,7 @@ const feedRoutes = require("./routes/feed");
 const financeRoutes = require("./routes/finance");
 const syncRoutes = require("./routes/sync");
 const vaccinationsRoutes = require("./routes/vaccinations");
+const alertsRoutes = require("./routes/alerts");
 
 const app = express();
 app.use(cors());
@@ -34,6 +35,7 @@ app.use("/api/v1/feed", feedRoutes);
 app.use("/api/v1/finance", financeRoutes);
 app.use("/api/v1/sync", syncRoutes);
 app.use("/api/v1/vaccinations", vaccinationsRoutes);
+app.use("/api/v1/alerts", alertsRoutes);
 
 // Root Route
 app.get("/", (req, res) => {
