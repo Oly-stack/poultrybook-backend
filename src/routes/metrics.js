@@ -128,7 +128,10 @@ flock.dailyLogs.forEach((log) => {
 
   day.deaths += log.mortalityCount;
   day.eggsProduced += log.eggsGood;
+  day.hasDailyLog = true;
 });
+
+
 
 // Add flock adjustment events
 flock.adjustments.forEach((adjustment) => {
@@ -147,6 +150,39 @@ flock.adjustments.forEach((adjustment) => {
   }
 });
 
+
+// Process events chronologically
+let runningBirdCount = startingQuantity;
+
+const dailyProduction = [];
+
+const sortedDates = Array.from(timeline.keys()).sort();
+
+sortedDates.forEach((date) => {
+  const day = timeline.get(date);
+
+  // Update the flock population
+  runningBirdCount += day.additions;
+  runningBirdCount -= day.deaths;
+  runningBirdCount -= day.sold;
+  runningBirdCount -= day.transferredOut;
+
+  // Generate production metrics only for dates with daily logs
+  if (day.hasDailyLog) {
+    const dailyHDP =
+      flock.birdType.code === "LAYERS" && runningBirdCount > 0
+        ? (day.eggsProduced / runningBirdCount) * 100
+        : null;
+
+    dailyProduction.push({
+      date,
+      liveBirds: runningBirdCount,
+      eggsProduced: day.eggsProduced,
+      henDayProductionPercentage:
+        dailyHDP !== null ? Number(dailyHDP.toFixed(2)) : null,
+    });
+  }
+});
 
     // Return metrics
     res.status(200).json({
