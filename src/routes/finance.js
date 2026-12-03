@@ -1,11 +1,11 @@
 const express = require("express");
 const prisma = require("../prisma");
 const authMiddleware = require("../middleware/auth");
-
+const requireRole = require("../middleware/rbac");
 const router = express.Router();
 
 // Record Expense
-router.post("/expenses", authMiddleware, async (req, res) => {
+router.post("/expenses", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const {
       farmId,
@@ -56,7 +56,7 @@ router.post("/expenses", authMiddleware, async (req, res) => {
 });
 
 //  Get Expenses for a Farm
-router.get("/expenses/:farmId", authMiddleware, async (req, res) => {
+router.get("/expenses/:farmId", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const { farmId } = req.params;
     const { flockId } = req.query;
@@ -81,7 +81,7 @@ router.get("/expenses/:farmId", authMiddleware, async (req, res) => {
 });
 
 // Record Sale
-router.post("/sales", authMiddleware, async (req, res) => {
+router.post("/sales", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const {
       farmId,
@@ -130,7 +130,7 @@ router.post("/sales", authMiddleware, async (req, res) => {
 });
 
 // Get Sales for a Farm
-router.get("/sales/:farmId", authMiddleware, async (req, res) => {
+router.get("/sales/:farmId", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const { farmId } = req.params;
 

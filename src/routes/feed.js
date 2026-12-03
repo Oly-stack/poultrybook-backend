@@ -1,11 +1,12 @@
 const express = require("express");
 const prisma = require("../prisma");
 const authMiddleware = require("../middleware/auth");
+const requireRole = require("../middleware/rbac"); // <-- Added import
 
 const router = express.Router();
 
 // Create Feed Type
-router.post("/types", authMiddleware, async (req, res) => {
+router.post("/types", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const { farmId, name, defaultUnit, bagWeightKg } = req.body;
 
@@ -31,7 +32,7 @@ router.post("/types", authMiddleware, async (req, res) => {
 });
 
 // Get Feed Types for a Farm
-router.get("/types/:farmId", authMiddleware, async (req, res) => {
+router.get("/types/:farmId", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const { farmId } = req.params;
 
@@ -49,7 +50,7 @@ router.get("/types/:farmId", authMiddleware, async (req, res) => {
 });
 
 // Record Feed Purchase
-router.post("/stock", authMiddleware, async (req, res) => {
+router.post("/stock", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const {
       farmId,
@@ -86,7 +87,7 @@ router.post("/stock", authMiddleware, async (req, res) => {
 });
 
 // Get Feed Purchase History
-router.get("/stock/:farmId", authMiddleware, async (req, res) => {
+router.get("/stock/:farmId", authMiddleware, requireRole(["OWNER"]), async (req, res) => {
   try {
     const { farmId } = req.params;
 
