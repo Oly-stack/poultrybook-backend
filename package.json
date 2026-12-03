@@ -10,7 +10,8 @@
     "prisma:generate": "prisma7 generate",
     "prisma:migrate": "prisma7 migrate dev",
     "prisma:studio": "prisma7 studio",
-    "prisma:validate": "prisma7 validate"
+    "prisma:validate": "prisma7 validate",
+    "seed": "node prisma/seed.js"
   },
   "keywords": [],
   "author": "",
