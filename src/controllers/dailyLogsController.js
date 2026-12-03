@@ -36,7 +36,6 @@ async function createLog(req, res) {
       });
     }
 
-    // Normalize date to UTC midnight.
     // This ensures one log per flock per calendar date.
     parsedDate.setUTCHours(0, 0, 0, 0);
 
