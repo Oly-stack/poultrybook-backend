@@ -3,6 +3,7 @@ const authenticate = require("../middleware/auth");
 const {
   getAllFarms,
   getFarm,
+  getFarmSummary,
   createFarm,
   updateFarm,
   deleteFarm,
@@ -15,6 +16,9 @@ router.get("/", getAllFarms);
 
 // Get one farm /api/farms/:farmId
 router.get("/:farmId", getFarm);
+
+// Get Farm Dashboard Summary
+router.get("/:farmId/summary", authenticate, getFarmSummary);
 
 //POST create new farm /api/farms
 router.post("/", authenticate, createFarm);

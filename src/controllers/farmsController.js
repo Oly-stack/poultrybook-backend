@@ -50,6 +50,134 @@ async function getFarm(req, res, next) {
   }
 }
 
+// Get Farm Dashboard Summary
+async function getFarmSummary(req, res, next) {
+  try {
+    const { farmId } = req.params;
+
+    // Check if farm exists
+    const farm = await prisma.farm.findUnique({
+      where: {
+        id: farmId,
+      },
+    });
+
+    if (!farm) {
+      return res.status(404).json({
+        success: false,
+        message: "Farm not found",
+      });
+    }
+
+    // Fetch dashboard statistics
+    const [
+      totalFlocks,
+      sales,
+      expenses,
+      activeFlocks,
+    ] = await Promise.all([
+
+      // Count active flocks
+      prisma.flock.count({
+        where: {
+          farmId,
+          status: "ACTIVE",
+        },
+      }),
+
+      // Calculate total income
+      prisma.sale.aggregate({
+        where: {
+          farmId,
+        },
+        _sum: {
+          amount: true,
+        },
+      }),
+
+      // Calculate total expenses
+      prisma.expense.aggregate({
+        where: {
+          farmId,
+        },
+        _sum: {
+          amount: true,
+        },
+      }),
+
+      // Fetch active flocks and their records
+      prisma.flock.findMany({
+        where: {
+          farmId,
+          status: "ACTIVE",
+        },
+        include: {
+          dailyLogs: true,
+          adjustments: true,
+        },
+      }),
+    ]);
+
+    // Calculate current live birds across active flocks
+    const totalLiveBirds = activeFlocks.reduce((farmTotal, flock) => {
+
+      const totalAdditions = flock.adjustments
+        .filter((adjustment) => adjustment.type === "ADDITION")
+        .reduce((total, adjustment) => total + adjustment.quantity, 0);
+
+      const totalSold = flock.adjustments
+        .filter((adjustment) => adjustment.type === "SOLD")
+        .reduce((total, adjustment) => total + adjustment.quantity, 0);
+
+      const totalTransferredOut = flock.adjustments
+        .filter((adjustment) => adjustment.type === "TRANSFER_OUT")
+        .reduce((total, adjustment) => total + adjustment.quantity, 0);
+
+      const totalDeaths = flock.dailyLogs.reduce(
+        (total, log) => total + log.mortalityCount,
+        0
+      );
+
+      const currentLiveBirds =
+        flock.quantity +
+        totalAdditions -
+        totalDeaths -
+        totalSold -
+        totalTransferredOut;
+
+      return farmTotal + currentLiveBirds;
+
+    }, 0);
+
+    // Return dashboard summary
+    return res.status(200).json({
+      success: true,
+      data: {
+        farm: {
+          id: farm.id,
+          name: farm.name,
+          location: farm.location,
+        },
+        summary: {
+          totalFlocks,
+          totalLiveBirds,
+          totalIncome: Number(sales._sum.amount || 0),
+          totalExpenses: Number(expenses._sum.amount || 0),
+        },
+      },
+    });
+
+  } catch (error) {
+    console.error("FARM SUMMARY ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch farm dashboard summary",
+      error: error.message,
+    });
+  }
+}
+
 async function createFarm(req, res, next) {
   try {
     const { ownerId, name, location } = req.body;
@@ -183,4 +311,4 @@ async function deleteFarm(req, res, next) {
   }
 }
 
-module.exports = { getAllFarms, getFarm, createFarm, updateFarm, deleteFarm };
+module.exports = { getAllFarms, getFarm, getFarmSummary, createFarm, updateFarm, deleteFarm };
