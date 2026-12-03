@@ -121,3 +121,4 @@ const getReport = async function (req, res) {
     });
   }
 };
+module.exports = { getReport };
