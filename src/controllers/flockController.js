@@ -191,4 +191,37 @@ async function updateFlock(req, res) {
     });
   }
 }
-module.exports = { createFlock, getAllFlocksPerFarm, updateFlock };
+
+// Get a single flock by ID
+async function getFlockById(req, res) {
+  try {
+    const flock = await prisma.flock.findUnique({
+      where: { id: req.params.flockId },
+      include: { farm: true, birdType: true }
+    });
+    if (!flock) return res.status(404).json({ success: false, message: "Flock not found" });
+    return res.status(200).json({ success: true, data: flock });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+// Full update of a flock (name, pen, quantity)
+async function updateFlockDetails(req, res) {
+  try {
+    const { name, pen, quantity } = req.body;
+    const updated = await prisma.flock.update({
+      where: { id: req.params.flockId },
+      data: {
+        ...(name && { name }),
+        ...(pen && { pen }),
+        ...(quantity && { quantity: parseInt(quantity) }),
+      }
+    });
+    return res.status(200).json({ success: true, data: updated });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+}
+
+module.exports = { createFlock, getAllFlocksPerFarm, updateFlock, getFlockById, updateFlockDetails };

@@ -1,192 +1,60 @@
 const prisma = require("../prisma");
+
+// Create a daily log
 async function createLog(req, res) {
   try {
-    const {
-      clientUuid,
-      flockId,
-      logDate,
-      eggsGood,
-      eggsCracked,
-      feedTypeId,
-      feedQuantity,
-      feedUnit,
-      mortalityCount,
-      waterQuantity,
-      waterUnit,
-      waterNote,
-      medicationNote,
-      notes,
-      createdById,
+    const { 
+      flockId, logDate, eggsGood, eggsCracked, eggsSmall, eggsDirty,
+      feedTypeId, feedQuantity, feedUnit, mortalityCount, mortalityCause,
+      waterQuantity, waterUnit, medicationNote, clientUuid 
     } = req.body;
 
-    // Validate required fields
-    if (!clientUuid || !flockId) {
-      return res.status(400).json({
-        success: false,
-        message: "clientUuid and flockId are required",
-      });
+    const createdById = req.user.userId;
+
+    if (!flockId || !logDate || !clientUuid) {
+      return res.status(400).json({ success: false, message: "flockId, logDate, and clientUuid are required" });
     }
 
-    const parsedDate = logDate ? new Date(logDate) : new Date();
-
-    if (Number.isNaN(parsedDate.getTime())) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid logDate",
-      });
-    }
-
-    // This ensures one log per flock per calendar date.
-    parsedDate.setUTCHours(0, 0, 0, 0);
-
-    // Validate integer fields
-    const integerFields = {
-      eggsGood: eggsGood ?? 0,
-      eggsCracked: eggsCracked ?? 0,
-      mortalityCount: mortalityCount ?? 0,
-    };
-
-    for (const [field, value] of Object.entries(integerFields)) {
-      if (!Number.isInteger(value) || value < 0) {
-        return res.status(400).json({
-          success: false,
-          message: `${field} must be a non-negative integer`,
-        });
-      }
-    }
-
-    const decimalFields = {
-      feedQuantity: feedQuantity ?? 0,
-      waterQuantity: waterQuantity ?? 0,
-    };
-
-    for (const [field, value] of Object.entries(decimalFields)) {
-      if (
-        value === null ||
-        value === "" ||
-        !Number.isFinite(Number(value)) ||
-        Number(value) < 0
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: `${field} must be a non-negative number`,
-        });
-      }
-    }
-
-    // Check whether flock exists
-    const flock = await prisma.flock.findUnique({
-      where: {
-        id: flockId,
-      },
-    });
-
-    if (!flock) {
-      return res.status(404).json({
-        success: false,
-        message: "Flock not found",
-      });
-    }
-
-    // Check whether user exists
-    const user = await prisma.user.findUnique({
-      where: {
-        id: req.user.userId,
-      },
-    });
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User/creator not found",
-      });
-    }
-
-    // test if provided feed type exists
-    if (feedTypeId) {
-      const feedType = await prisma.feedType.findUnique({
-        where: {
-          id: feedTypeId,
-        },
-      });
-
-      if (!feedType) {
-        return res.status(404).json({
-          success: false,
-          message: "Feed type not found",
-        });
-      }
-    }
-
-    // Create new daily log
-    const dailyLog = await prisma.dailyLog.create({
+    const log = await prisma.dailyLog.create({
       data: {
-        clientUuid,
         flockId,
-        logDate: parsedDate,
-
-        eggsGood: eggsGood ?? 0,
-        eggsCracked: eggsCracked ?? 0,
-
+        logDate: new Date(logDate),
+        eggsGood: parseInt(eggsGood) || 0,
+        eggsCracked: parseInt(eggsCracked) || 0,
+        eggsSmall: parseInt(eggsSmall) || 0,
+        eggsDirty: parseInt(eggsDirty) || 0,
         feedTypeId: feedTypeId || null,
-        feedQuantity: String(feedQuantity ?? 0),
-        ...(feedUnit !== undefined && { feedUnit }),
-
-        mortalityCount: mortalityCount ?? 0,
-
-        waterQuantity: String(waterQuantity ?? 0),
-        ...(waterUnit !== undefined && { waterUnit }),
-
-        waterNote: waterNote ?? null,
-        medicationNote: medicationNote ?? null,
-        notes: notes ?? null,
-
-        createdById: req.user.userId,
-      },
-      include: {
-        flock: true,
-        feedType: true,
-        createdBy: true,
-      },
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Daily log created successfully",
-      data: dailyLog,
-    });
-  } catch (error) {
-    console.error("Create daily log error:", error);
-    // Handle duplicate daily log or client UUID
-    if (error.code === "P2002") {
-      const target = error.meta?.target || [];
-
-      if (target.includes("clientUuid")) {
-        return res.status(409).json({
-          success: false,
-          message: "This clientUuid has already been used",
-        });
+        feedQuantity: parseFloat(feedQuantity) || 0,
+        feedUnit: feedUnit || "KG",
+        mortalityCount: parseInt(mortalityCount) || 0,
+        waterQuantity: parseFloat(waterQuantity) || 0,
+        waterUnit: waterUnit || "LITRE",
+        medicationNote,
+        createdById,
+        clientUuid,
+        // Automatically create a MortalityRecord if a cause is provided
+        ...(mortalityCause && parseInt(mortalityCount) > 0 ? {
+          mortalityRecords: {
+            create: {
+              flockId,
+              count: parseInt(mortalityCount),
+              cause: mortalityCause
+            }
+          }
+        } : {})
       }
-
-      return res.status(409).json({
-        success: false,
-        message: "A daily log already exists for this flock on this date",
-      });
-    }
-
-    // Handle foreign key constraint errors
-    if (error.code === "P2003") {
-      return res.status(400).json({
-        success: false,
-        message: "One of the referenced records does not exist",
-      });
-    }
-    return res.status(500).json({
-      success: false,
-      message: "Failed to create daily log",
     });
+
+    return res.status(201).json({ success: true, message: "Daily log created", data: log });
+  } catch (error) {
+    console.error("CREATE DAILY LOG ERROR:", error);
+    if (error.code === 'P2002') {
+      return res.status(409).json({ success: false, message: "A log for this flock already exists on this date" });
+    }
+    return res.status(500).json({ success: false, message: "Failed to create daily log" });
   }
 }
+
 
 async function getFlockDailyLogs(req, res) {
   try {

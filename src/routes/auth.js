@@ -169,4 +169,25 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// PATCH /api/v1/auth/me (Protected)
+router.patch('/me', authMiddleware, async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+    
+    const updatedUser = await prisma.user.update({
+      where: { id: req.user.userId },
+      data: {
+        ...(name && { name }),
+        ...(phone && { phone }),
+      },
+      select: { id: true, name: true, email: true, phone: true, role: true }
+    });
+
+    res.json({ success: true, data: updatedUser });
+  } catch (error) {
+    console.error("UPDATE PROFILE ERROR:", error);
+    res.status(500).json({ error: 'Server error during profile update.' });
+  }
+});
+
 module.exports = router;

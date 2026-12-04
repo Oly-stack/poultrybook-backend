@@ -165,6 +165,7 @@ model Flock {
   birdTypeId String      @db.Uuid
   breedId    String?     @db.Uuid
   name       String
+  pen          String?   
   quantity   Int
   source     String?
   startDate  DateTime    @db.Date
@@ -243,6 +244,8 @@ model DailyLog {
   logDate        DateTime  @db.Date
   eggsGood       Int       @default(0)
   eggsCracked    Int       @default(0)
+  eggsSmall      Int       @default(0) 
+  eggsDirty      Int       @default(0)
   feedTypeId     String?   @db.Uuid
   feedQuantity   Decimal   @default(0) @db.Decimal(10, 2)
   feedUnit       FeedUnit  @default(KG)
