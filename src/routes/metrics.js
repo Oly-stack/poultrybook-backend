@@ -184,34 +184,33 @@ sortedDates.forEach((date) => {
   }
 });
 
-    // Return metrics
-    res.status(200).json({
-      flockId: flock.id,
-      flockName: flock.name,
-      birdType: flock.birdType.name,
-      startingQuantity,
-      totalAdditions,
-      totalDeaths,
-      totalSold,
-      totalTransferredOut,
-      currentLiveBirds,
-      cumulativeMortalityPercentage: Number(
-      cumulativeMortalityPercentage.toFixed(2)
-      ),
-      totalEggs,
-      henDayProductionPercentage:
-        henDayProductionPercentage !== null
-          ? Number(henDayProductionPercentage.toFixed(2))
-          : null,
-      dailyProduction,
-      totalFeedConsumed,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Failed to calculate flock metrics",
-      error: error.message,
-    });
-  }
+
+// Return metrics
+res.status(200).json({
+  flockId: flock.id,
+  currentLiveBirds,
+
+  cumulativeMortalityRate: Number(
+    cumulativeMortalityPercentage.toFixed(2)
+  ),
+
+  henDayProduction:
+    henDayProductionPercentage !== null
+      ? Number(henDayProductionPercentage.toFixed(2))
+      : null,
+
+  totalFeedConsumed: Number(totalFeedConsumed.toFixed(2)),
+  totalMortality: totalDeaths,
+
+  period: `${getDateKey(flock.startDate)} to ${getDateKey(new Date())}`,
+});
+
+} catch (error) {
+  res.status(500).json({
+    message: "Failed to calculate flock metrics",
+    error: error.message,
+  });
+}
 });
 
 module.exports = router;
