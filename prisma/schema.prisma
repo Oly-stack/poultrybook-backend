@@ -99,6 +99,8 @@ model User {
   adjustments     FlockAdjustment[]
   feedStock       FeedStock[]
   reports         Report[]
+  resetToken       String?   @unique
+  resetTokenExpiry DateTime?
 }
 
 model Farm {
