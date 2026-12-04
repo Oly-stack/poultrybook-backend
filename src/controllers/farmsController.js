@@ -75,48 +75,46 @@ async function getFarmSummary(req, res, next) {
       sales,
       expenses,
       activeFlocks,
+      mortalityRule,
     ] = await Promise.all([
+  prisma.flock.count({
+    where: { farmId, status: "ACTIVE" },
+  }),
 
-      // Count active flocks
-      prisma.flock.count({
-        where: {
-          farmId,
-          status: "ACTIVE",
-        },
-      }),
+  prisma.sale.aggregate({
+    where: { farmId },
+    _sum: { amount: true },
+  }),
 
-      // Calculate total income
-      prisma.sale.aggregate({
-        where: {
-          farmId,
-        },
-        _sum: {
-          amount: true,
-        },
-      }),
+  prisma.expense.aggregate({
+    where: { farmId },
+    _sum: { amount: true },
+  }),
 
-      // Calculate total expenses
-      prisma.expense.aggregate({
-        where: {
-          farmId,
-        },
-        _sum: {
-          amount: true,
-        },
-      }),
+  prisma.flock.findMany({
+    where: { farmId, status: "ACTIVE" },
+    include: {
+      dailyLogs: true,
+      adjustments: true,
+    },
+  }),
 
-      // Fetch active flocks and their records
-      prisma.flock.findMany({
-        where: {
-          farmId,
-          status: "ACTIVE",
-        },
-        include: {
-          dailyLogs: true,
-          adjustments: true,
-        },
-      }),
-    ]);
+  prisma.alertRule.findFirst({
+    where: {
+      farmId,
+      metric: {
+        contains: "mortality",
+        mode: "insensitive",
+      },
+    },
+  }),
+]);
+
+
+    const mortalityAlertThreshold = mortalityRule
+  ? Number(mortalityRule.thresholdPercent)
+  : 5;
+
 
     // Calculate current live birds across active flocks
     const totalLiveBirds = activeFlocks.reduce((farmTotal, flock) => {
@@ -151,21 +149,23 @@ async function getFarmSummary(req, res, next) {
 
     // Return dashboard summary
     return res.status(200).json({
-      success: true,
-      data: {
-        farm: {
-          id: farm.id,
-          name: farm.name,
-          location: farm.location,
-        },
-        summary: {
-          totalFlocks,
-          totalLiveBirds,
-          totalIncome: Number(sales._sum.amount || 0),
-          totalExpenses: Number(expenses._sum.amount || 0),
-        },
-      },
-    });
+  success: true,
+  data: {
+    farm: {
+      id: farm.id,
+      name: farm.name,
+      location: farm.location,
+    },
+    summary: {
+      activeFlocks: totalFlocks,
+      totalLiveBirds,
+      totalIncome: Number(sales._sum.amount || 0),
+      totalExpenses: Number(expenses._sum.amount || 0),
+      feedStockRemaining: null,
+      mortalityAlertThreshold,
+    },
+  },
+});
 
   } catch (error) {
     console.error("FARM SUMMARY ERROR:", error);
