@@ -11,7 +11,7 @@ router.get('/:farmId', async (req, res) => {
 
     try {
         const alerts = await prisma.alert.findMany({
-            where: { farmId },
+            where: { farmId, status: 'OPEN' },
             orderBy: { createdAt: 'desc' },
         });
         res.json(alerts);
@@ -58,6 +58,7 @@ router.post('/rules', authMiddleware, async (req, res) => {
         metric.trim() === '' ||
         typeof thresholdPercent !== 'number' ||
         !Number.isFinite(thresholdPercent) ||
+        typeof windowDays !== 'number' ||
         !Number.isInteger(windowDays) ||
         windowDays < 1)
      {
