@@ -53,7 +53,7 @@ app.use("/api/v1/vaccinations", vaccinationsRoutes);
 app.use("/api/v1/reports", reportsRoute);
 app.use("/api/v1/alerts", alertsRoutes);
 app.use("/api/v1/bird-type", birdTypeRoutes);
-app.use("/api/v1/bird-type", farmManagementRoutes);
+app.use("/api/v1/", farmManagementRoutes);
 app.use("/api/v1/activities", activityRoutes);
 
 // Root Route
