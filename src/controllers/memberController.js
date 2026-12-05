@@ -6,118 +6,66 @@ const VALID_ROLES = ["OWNER", "ATTENDANT"];
 const createMember = async function (req, res, next) {
   try {
     const { farmId } = req.params;
-    const { userId, roleOnFarm = "ATTENDANT" } = req.body;
+    const { name, phone, email, roleOnFarm = "ATTENDANT", permissions } = req.body;
 
-    // Validate required fields
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        message: "userId is required",
-      });
+    if (!email || !name) {
+      return res.status(400).json({ success: false, message: "Name and email are required" });
     }
 
-    // Only allow these roles when adding a member
-    if (!["ATTENDANT", "OWNER"].includes(roleOnFarm)) {
-      return res.status(400).json({
-        success: false,
-        message: "roleOnFarm must be ATTENDANT or OWNER",
-      });
-    }
+    const farm = await prisma.farm.findUnique({ where: { id: farmId } });
+    if (!farm) return res.status(404).json({ success: false, message: "Farm not found" });
 
-    // Check that the farm exists
-    const farm = await prisma.farm.findUnique({
-      where: { id: farmId },
-    });
+    // 1. Check if user exists by email
+    let user = await prisma.user.findUnique({ where: { email } });
 
-    if (!farm) {
-      return res.status(404).json({
-        success: false,
-        message: "Farm not found",
-      });
-    }
-
-    // Check that the user exists
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-
+    // 2. If user doesn't exist, create them with a default password
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
+      const bcrypt = require('bcryptjs');
+      const salt = await bcrypt.genSalt(10);
+      // Default password is 'password123'. The frontend should tell the Owner to tell the Attendant to change this.
+      const passwordHash = await bcrypt.hash("password123", salt); 
+
+      user = await prisma.user.create({
+        data: {
+          name,
+          email,
+          phone,
+          passwordHash,
+          role: "ATTENDANT",
+        },
       });
     }
 
-    // Check if user is already a member
+    // 3. Check if already a member
     const existingMember = await prisma.farmMember.findUnique({
-      where: {
-        farmId_userId: {
-          farmId,
-          userId,
-        },
+      where: { farmId_userId: { farmId, userId: user.id } },
+    });
+
+    if (existingMember) {
+      return res.status(409).json({ success: false, message: "User is already a member of this farm" });
+    }
+
+    // 4. Add them to the farm
+    const member = await prisma.farmMember.create({
+      data: {
+        farmId,
+        userId: user.id,
+        roleOnFarm,
+        permissions: permissions ? JSON.stringify(permissions) : null,
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true } },
       },
     });
 
-    //throw error if member user already exist on target farm
-    if (existingMember) {
-      return res.status(409).json({
-        success: false,
-        message: "User is already a member of this farm",
-      });
-    }
-
-    //tx also known as transaction client was provided to us by prisma
-    const member = await prisma.$transaction(async (tx) => {
-      // If adding this user as OWNER, update farm ownership
-      if (roleOnFarm === "OWNER") {
-        const existingOwner = await tx.farmMember.findFirst({
-          where: {
-            farmId,
-            roleOnFarm: "OWNER",
-          },
-        });
-
-        if (existingOwner) {
-          await tx.farmMember.update({
-            where: { id: existingOwner.id },
-            data: { roleOnFarm: "ATTENDANT" },
-          });
-        }
-
-        await tx.farm.update({
-          where: { id: farmId },
-          data: { ownerId: userId },
-        });
-      }
-      //create new farm member user
-      return tx.farmMember.create({
-        data: {
-          farmId,
-          userId,
-          roleOnFarm,
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-        },
-      });
-    });
-    //send success response and new member user
     return res.status(201).json({
       success: true,
-      message: "Member added to farm successfully",
+      message: "Attendant added successfully. Default password is 'password123'.",
       data: member,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: "Failed to add member to farm",
-    });
+    console.error("CREATE MEMBER ERROR:", error);
+    return res.status(500).json({ success: false, message: "Failed to add member to farm" });
   }
 };
 
