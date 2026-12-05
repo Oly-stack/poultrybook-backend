@@ -19,6 +19,8 @@ const vaccinationsRoutes = require("./routes/vaccinations");
 const reportsRoute = require("./routes/reportsRoute");
 const alertsRoutes = require("./routes/alerts");
 const birdTypeRoutes = require("./routes/birdTypeRoute");
+const farmManagementRoutes = require("./routes/memberRoute");
+const activityRoutes = require("./routes/activityRoute");
 
 const app = express();
 
@@ -51,6 +53,8 @@ app.use("/api/v1/vaccinations", vaccinationsRoutes);
 app.use("/api/v1/reports", reportsRoute);
 app.use("/api/v1/alerts", alertsRoutes);
 app.use("/api/v1/bird-type", birdTypeRoutes);
+app.use("/api/v1/bird-type", farmManagementRoutes);
+app.use("/api/v1/activities", activityRoutes);
 
 // Root Route
 app.get("/", (req, res) => {
