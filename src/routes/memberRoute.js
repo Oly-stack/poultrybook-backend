@@ -13,28 +13,28 @@ const router = express.Router();
 router.post(
   "/farms/:farmId/members",
   authenticate,
-  authorise("OWNER"),
+  authorise(["OWNER"]),
   createMember,
 );
 
 router.get(
   "/farms/:farmId/members",
   authenticate,
-  authorise("OWNER"),
+  authorise(["OWNER"]),
   getMembers,
 );
 
 router.patch(
   "/members/:memberId",
   authenticate,
-  authorise("OWNER"),
+  authorise(["OWNER"]),
   modifyMembers,
 );
 
 router.delete(
   "/members/:memberId",
   authenticate,
-  authorise("OWNER"),
+  authorise(["OWNER"]),
   deleteMember,
 );
 
