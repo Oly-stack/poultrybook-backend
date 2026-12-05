@@ -3,9 +3,9 @@ const cors = require("cors");
 const morgan = require("morgan");
 require("dotenv").config();
 
-// Import all routes cleanly
+// Importing all routes 
 const authRoutes = require("./routes/auth");
-const membersRoutes = require("./routes/members");
+const memberRoutes = require("./routes/memberRoute");
 const adjustmentsRoutes = require("./routes/adjustments");
 const farmsRoutes = require("./routes/farmsRoute");
 const flocksRoutes = require("./routes/flocksRoute");
@@ -14,7 +14,6 @@ const feedRoutes = require("./routes/feed");
 const financeRoutes = require("./routes/finance");
 const syncRoutes = require("./routes/sync");
 const metricRoutes = require("./routes/metrics");
-
 const vaccinationsRoutes = require("./routes/vaccinations");
 const reportsRoute = require("./routes/reportsRoute");
 const alertsRoutes = require("./routes/alerts");
@@ -40,7 +39,7 @@ app.get("/health", (req, res) => {
 
 // Mount Routes (Version 1)
 app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/members", membersRoutes);
+app.use("/api/v1", memberRoutes); 
 app.use("/api/v1/adjustments", adjustmentsRoutes);
 app.use("/api/v1/farms", farmsRoutes);
 app.use("/api/v1/flocks", flocksRoutes);
@@ -55,6 +54,7 @@ app.use("/api/v1/alerts", alertsRoutes);
 app.use("/api/v1/bird-type", birdTypeRoutes);
 app.use("/api/v1/", farmManagementRoutes);
 app.use("/api/v1/activities", activityRoutes);
+app.use("/api/v1/bird-types", birdTypeRoutes); 
 
 // Root Route
 app.get("/", (req, res) => {

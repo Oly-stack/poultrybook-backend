@@ -70,55 +70,47 @@ async function getFarmSummary(req, res, next) {
     }
 
     // Fetch dashboard statistics
-    const [
-      totalFlocks,
-      sales,
-      expenses,
-      activeFlocks,
-      mortalityRule,
-    ] = await Promise.all([
-  prisma.flock.count({
-    where: { farmId, status: "ACTIVE" },
-  }),
+    const [totalFlocks, sales, expenses, activeFlocks, mortalityRule] =
+      await Promise.all([
+        prisma.flock.count({
+          where: { farmId, status: "ACTIVE" },
+        }),
 
-  prisma.sale.aggregate({
-    where: { farmId },
-    _sum: { amount: true },
-  }),
+        prisma.sale.aggregate({
+          where: { farmId },
+          _sum: { amount: true },
+        }),
 
-  prisma.expense.aggregate({
-    where: { farmId },
-    _sum: { amount: true },
-  }),
+        prisma.expense.aggregate({
+          where: { farmId },
+          _sum: { amount: true },
+        }),
 
-  prisma.flock.findMany({
-    where: { farmId, status: "ACTIVE" },
-    include: {
-      dailyLogs: true,
-      adjustments: true,
-    },
-  }),
+        prisma.flock.findMany({
+          where: { farmId, status: "ACTIVE" },
+          include: {
+            dailyLogs: true,
+            adjustments: true,
+          },
+        }),
 
-  prisma.alertRule.findFirst({
-    where: {
-      farmId,
-      metric: {
-        contains: "mortality",
-        mode: "insensitive",
-      },
-    },
-  }),
-]);
-
+        prisma.alertRule.findFirst({
+          where: {
+            farmId,
+            metric: {
+              contains: "mortality",
+              mode: "insensitive",
+            },
+          },
+        }),
+      ]);
 
     const mortalityAlertThreshold = mortalityRule
-  ? Number(mortalityRule.thresholdPercent)
-  : 5;
-
+      ? Number(mortalityRule.thresholdPercent)
+      : 5;
 
     // Calculate current live birds across active flocks
     const totalLiveBirds = activeFlocks.reduce((farmTotal, flock) => {
-
       const totalAdditions = flock.adjustments
         .filter((adjustment) => adjustment.type === "ADDITION")
         .reduce((total, adjustment) => total + adjustment.quantity, 0);
@@ -133,7 +125,7 @@ async function getFarmSummary(req, res, next) {
 
       const totalDeaths = flock.dailyLogs.reduce(
         (total, log) => total + log.mortalityCount,
-        0
+        0,
       );
 
       const currentLiveBirds =
@@ -144,29 +136,27 @@ async function getFarmSummary(req, res, next) {
         totalTransferredOut;
 
       return farmTotal + currentLiveBirds;
-
     }, 0);
 
     // Return dashboard summary
     return res.status(200).json({
-  success: true,
-  data: {
-    farm: {
-      id: farm.id,
-      name: farm.name,
-      location: farm.location,
-    },
-    summary: {
-      activeFlocks: totalFlocks,
-      totalLiveBirds,
-      totalIncome: Number(sales._sum.amount || 0),
-      totalExpenses: Number(expenses._sum.amount || 0),
-      feedStockRemaining: null,
-      mortalityAlertThreshold,
-    },
-  },
-});
-
+      success: true,
+      data: {
+        farm: {
+          id: farm.id,
+          name: farm.name,
+          location: farm.location,
+        },
+        summary: {
+          activeFlocks: totalFlocks,
+          totalLiveBirds,
+          totalIncome: Number(sales._sum.amount || 0),
+          totalExpenses: Number(expenses._sum.amount || 0),
+          feedStockRemaining: null,
+          mortalityAlertThreshold,
+        },
+      },
+    });
   } catch (error) {
     console.error("FARM SUMMARY ERROR:", error);
 
@@ -180,33 +170,20 @@ async function getFarmSummary(req, res, next) {
 
 async function createFarm(req, res, next) {
   try {
-    const { ownerId, name, location } = req.body;
+    const { name, location } = req.body;
 
-    if (!ownerId || !name || !location) {
+    // Only validate name and location
+    if (!name || !location) {
       return res.status(400).json({
         success: false,
-        message: "ownerId, name and location are required",
+        message: "Name and location are required",
       });
     }
 
-    // Check that owner exists
-    const owner = await prisma.user.findUnique({
-      where: {
-        id: ownerId,
-      },
-    });
-
-    if (!owner) {
-      return res.status(404).json({
-        success: false,
-        message: "owner not found",
-      });
-    }
-
-    // Create farm
+    // Create farm using the logged-in user's ID from the token
     const farm = await prisma.farm.create({
       data: {
-        ownerId,
+        ownerId: req.user.userId, 
         name,
         location,
       },
@@ -218,6 +195,7 @@ async function createFarm(req, res, next) {
       data: farm,
     });
   } catch (error) {
+    console.error("CREATE FARM ERROR:", error);
     return res.status(500).json({
       success: false,
       message: "Failed to create farm",
@@ -311,4 +289,11 @@ async function deleteFarm(req, res, next) {
   }
 }
 
-module.exports = { getAllFarms, getFarm, getFarmSummary, createFarm, updateFarm, deleteFarm };
+module.exports = {
+  getAllFarms,
+  getFarm,
+  getFarmSummary,
+  createFarm,
+  updateFarm,
+  deleteFarm,
+};

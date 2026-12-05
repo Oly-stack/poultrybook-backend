@@ -9,7 +9,9 @@ router.post("/batch", authMiddleware, async (req, res) => {
     const userId = req.user.userId; // Extracted from the JWT token
 
     if (!entries || !Array.isArray(entries)) {
-      return res.status(400).json({ error: "Invalid batch format. 'entries' array is required." });
+      return res
+        .status(400)
+        .json({ error: "Invalid batch format. 'entries' array is required." });
     }
 
     const results = [];
@@ -52,13 +54,29 @@ router.post("/batch", authMiddleware, async (req, res) => {
             logDate: new Date(entry.payload.log_date),
             eggsGood: entry.payload.eggs_good || 0,
             eggsCracked: entry.payload.eggs_cracked || 0,
+            eggsSmall: entry.payload.eggs_small || 0,
+            eggsDirty: entry.payload.eggs_dirty || 0,
             feedQuantity: entry.payload.feed_quantity || 0,
             feedUnit: entry.payload.feed_unit || "KG",
             mortalityCount: entry.payload.mortality_count || 0,
             waterQuantity: entry.payload.water_quantity || 0,
             waterUnit: entry.payload.water_unit || "LITRE",
+            medicationNote: entry.payload.medication_note || null,
+            notes: entry.payload.notes || null,
             createdById: userId,
             clientUuid: entry.client_uuid,
+            ...(entry.payload.mortality_cause &&
+            parseInt(entry.payload.mortality_count) > 0
+              ? {
+                  mortalityRecords: {
+                    create: {
+                      flockId: entry.payload.flock_id,
+                      count: parseInt(entry.payload.mortality_count),
+                      cause: entry.payload.mortality_cause,
+                    },
+                  },
+                }
+              : {}),
           },
         });
 
@@ -68,7 +86,6 @@ router.post("/batch", authMiddleware, async (req, res) => {
           server_id: newLog.id,
           server_version: null,
         });
-
       } catch (dbError) {
         // 4. CONFLICT CHECK: Did someone else already log for this flock on this date?
         if (dbError.code === "P2002") {
@@ -121,7 +138,6 @@ router.post("/batch", authMiddleware, async (req, res) => {
       batch_id: batch_id,
       results: results,
     });
-
   } catch (error) {
     console.error("SYNC ERROR:", error);
     return res.status(500).json({ error: "Server error during sync" });
