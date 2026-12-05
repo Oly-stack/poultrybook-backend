@@ -5,7 +5,7 @@ const authMiddleware = require('../middleware/auth');
 
 const router = express.Router();
 // Endpoint to fetch alerts for a specific farm
-router.get('/:farmId', async (req, res) => {
+router.get('/:farmId', authMiddleware, async (req, res) => {
 
     const { farmId } = req.params;
 

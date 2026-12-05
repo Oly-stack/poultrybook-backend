@@ -12,10 +12,10 @@ const {
 const router = express.Router();
 
 //GET fetch all farms /api/farms
-router.get("/", getAllFarms);
+router.get("/", authenticate, getAllFarms);
 
 // Get one farm /api/farms/:farmId
-router.get("/:farmId", getFarm);
+router.get("/:farmId", authenticate, getFarm);
 
 // Get Farm Dashboard Summary
 router.get("/:farmId/summary", authenticate, getFarmSummary);

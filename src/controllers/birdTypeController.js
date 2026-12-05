@@ -24,3 +24,4 @@ const getBirdType = async function (req, res, next) {
     });
   }
 };
+module.exports = { getBirdType }; 

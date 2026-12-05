@@ -35,7 +35,7 @@ function addDerivedStatus(schedules) {
     });
 }
 
-router.get('/farm/:farmId', async (req, res) => {
+router.get('/farm/:farmId', authMiddleware, async (req, res) => {
     const { farmId } = req.params;
 
     try {
@@ -51,7 +51,7 @@ router.get('/farm/:farmId', async (req, res) => {
     }
 });
 
-router.get('/flock/:flockId', async (req, res) => {
+router.get('/flock/:flockId', authMiddleware, async (req, res) => {
     const { flockId } = req.params;
 
     try {

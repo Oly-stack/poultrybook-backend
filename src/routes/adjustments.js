@@ -41,7 +41,7 @@ router.post('/', authMiddleware, async (req, res) => {
 });
 
 //a handler to show a history endpoints for a specific flock. 
-router.get('/:flockId', async (req, res) => {
+router.get('/:flockId', authMiddleware, async (req, res) => {
   const { flockId } = req.params;
   try{
     const adjustments = await prisma.flockAdjustment.findMany({

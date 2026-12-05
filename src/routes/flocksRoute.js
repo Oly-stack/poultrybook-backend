@@ -11,7 +11,7 @@ const {
 const router = express.Router();
 
 // Get all flocks belonging to the farm using this endpoint /api/flocks/:farmId
-router.get("/:farmId", getAllFlocksPerFarm);
+router.get("/farm/:farmId", getAllFlocksPerFarm); 
 router.get("/:flockId", authenticate, getFlockById);
 
 //get a flock belonging to a particulr farm
