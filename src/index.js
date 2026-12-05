@@ -5,7 +5,7 @@ require("dotenv").config();
 
 // Importing all routes 
 const authRoutes = require("./routes/auth");
-const memberRoutes = require("./routes/memberRoute"); // <-- Changed to memberRoute
+const memberRoutes = require("./routes/memberRoute");
 const adjustmentsRoutes = require("./routes/adjustments");
 const farmsRoutes = require("./routes/farmsRoute");
 const flocksRoutes = require("./routes/flocksRoute");
@@ -18,6 +18,8 @@ const vaccinationsRoutes = require("./routes/vaccinations");
 const reportsRoute = require("./routes/reportsRoute");
 const alertsRoutes = require("./routes/alerts");
 const birdTypeRoutes = require("./routes/birdTypeRoute");
+const farmManagementRoutes = require("./routes/memberRoute");
+const activityRoutes = require("./routes/activityRoute");
 
 const app = express();
 
@@ -49,6 +51,9 @@ app.use("/api/v1/metrics", metricRoutes);
 app.use("/api/v1/vaccinations", vaccinationsRoutes);
 app.use("/api/v1/reports", reportsRoute);
 app.use("/api/v1/alerts", alertsRoutes);
+app.use("/api/v1/bird-type", birdTypeRoutes);
+app.use("/api/v1/", farmManagementRoutes);
+app.use("/api/v1/activities", activityRoutes);
 app.use("/api/v1/bird-types", birdTypeRoutes); 
 
 // Root Route
