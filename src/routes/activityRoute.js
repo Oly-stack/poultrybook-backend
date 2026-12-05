@@ -1,13 +1,13 @@
 const express = require("express");
 const router = express.Router();
 const authenticate = require("../middleware/auth");
-const authorise = require("../middleware/rbac");
-const getFarmActivities = require("../controllers/activityController");
+const requireRole = require("../middleware/rbac"); 
+const { getFarmActivities } = require("../controllers/activityController"); 
 
 router.get(
-  "/farms/:farmId/activity",
+  "/:farmId/activity", 
   authenticate,
-  authorise(["OWNER"]),
+  requireRole(["OWNER"]), 
   getFarmActivities,
 );
 

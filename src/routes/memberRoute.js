@@ -13,7 +13,6 @@ const router = express.Router();
 router.post(
   "/farms/:farmId/members",
   authenticate,
-  authorise(["OWNER"]),
   requireRole(["OWNER"]), 
   createMember,
 );
@@ -21,7 +20,6 @@ router.post(
 router.get(
   "/farms/:farmId/members",
   authenticate,
-  authorise(["OWNER"]),
   requireRole(["OWNER"]), 
   getMembers,
 );
@@ -29,15 +27,13 @@ router.get(
 router.patch(
   "/members/:memberId",
   authenticate,
-  authorise(["OWNER"]),
-  requireRole(["OWNER"]),
+  requireRole(["OWNER"]), 
   modifyMembers,
 );
 
 router.delete(
   "/members/:memberId",
   authenticate,
-  authorise(["OWNER"]),
   requireRole(["OWNER"]),
   deleteMember,
 );

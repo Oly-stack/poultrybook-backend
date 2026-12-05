@@ -1,4 +1,4 @@
-const prisma = require("../lib/prisma");
+const prisma = require('../prisma');
 
 // Return the latest 10 farm activities each GET /api/v1/farms/:farmId/activity
 const getFarmActivities = async function (req, res, next) {
@@ -115,4 +115,4 @@ const getFarmActivities = async function (req, res, next) {
   }
 };
 
-module.exports = router;
+module.exports = { getFarmActivities };
