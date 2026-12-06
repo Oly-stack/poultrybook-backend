@@ -121,6 +121,7 @@ model Farm {
   alertRules AlertRule[]
   alerts     Alert[]
   reports    Report[]
+  invitationCodes InvitationCode[] 
 }
 
 model FarmMember {
@@ -416,4 +417,16 @@ model SyncLog {
   syncedAt     DateTime   @default(now())
 
   @@unique([clientId, entityUuid])
+}
+
+model InvitationCode {
+  id         String   @id @default(uuid()) @db.Uuid
+  code       String   @unique
+  farmId     String   @db.Uuid
+  roleOnFarm UserRole @default(ATTENDANT)
+  status     String   @default("PENDING") // PENDING, USED
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+
+  farm Farm @relation(fields: [farmId], references: [id])
 }
