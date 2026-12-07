@@ -4,7 +4,7 @@ const jwt = require("jsonwebtoken");
 const prisma = require("../prisma");
 const authMiddleware = require("../middleware/auth");
 const { Resend } = require("resend");
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const router = express.Router();
 
 // POST /api/auth/register
@@ -171,6 +171,7 @@ router.post("/forgot-password", async (req, res) => {
     const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:3000"}/reset-password?token=${resetToken}`;
 
     // Send the email
+    if (resend) {
     await resend.emails.send({
       from: "onboarding@resend.dev",
       to: user.email,
@@ -179,6 +180,9 @@ router.post("/forgot-password", async (req, res) => {
          <p><a href="${resetUrl}">Reset Password</a></p>
          <p>This link expires in 15 minutes.</p>`,
     });
+    } else {
+  console.log("⚠️ RESEND_API_KEY missing. Email not sent. Reset URL:", resetUrl);
+}
 
     res.json({
       success: true,
