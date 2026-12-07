@@ -48,6 +48,7 @@ router.post("/register", async (req, res) => {
           id: user.id,
           name: user.name,
           email: user.email,
+          permanentId: user.phone,
           role: user.role,
         },
       });

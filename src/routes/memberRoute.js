@@ -43,7 +43,7 @@ router.delete(
 const { generateCode } = require("../utils/generateCode");
 
 router.post(
-  "/farms/:farmId/invite",
+  "/farms/:farmId/invites",
   authenticate,
   requireRole(["OWNER"]),
   async (req, res) => {
