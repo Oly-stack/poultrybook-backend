@@ -58,44 +58,25 @@ async function createLog(req, res) {
 
 async function getFlockDailyLogs(req, res) {
   try {
-    const { flockId } = req.params;
+   const { flockId } = req.params;
+    const { from, to } = req.query;
 
-    // Check whether flock exists
-    const flock = await prisma.flock.findUnique({
-      where: {
-        id: flockId,
-      },
-    });
-
-    if (!flock) {
-      return res.status(404).json({
-        success: false,
-        message: "Flock not found",
-      });
+    const where = { flockId };
+    if (from || to) {
+      where.logDate = {};
+      if (from) where.logDate.gte = new Date(from);
+      if (to) where.logDate.lte = new Date(to);
     }
 
-    // Fetch all daily logs
     const dailyLogs = await prisma.dailyLog.findMany({
-      where: {
-        flockId,
-      },
-      include: {
-        feedType: true,
-        createdBy: true,
-        mortalityRecords: true,
-      },
-      orderBy: {
-        logDate: "desc",
-      },
+      where,
+      include: { feedType: true, createdBy: { select: { id: true, name: true } }, mortalityRecords: true },
+      orderBy: { logDate: "desc" },
     });
 
-    return res.status(200).json({
-      success: true,
-      count: dailyLogs.length,
-      data: dailyLogs,
-    });
+    res.json({ success: true, count: dailyLogs.length, data: dailyLogs });
   } catch (error) {
-    console.error("Get daily logs error:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch logs" });
 
     return res.status(500).json({
       success: false,
@@ -104,4 +85,48 @@ async function getFlockDailyLogs(req, res) {
   }
 }
 
-module.exports = { createLog, getFlockDailyLogs };
+async function updateLog(req, res) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.userId;
+    const role = req.user.role;
+
+    const log = await prisma.dailyLog.findUnique({ where: { id } });
+    if (!log) return res.status(404).json({ success: false, message: "Log not found" });
+
+    // Attendants can only edit their own logs within 24 hours
+    if (role !== "OWNER") {
+      if (log.createdById !== userId) {
+        return res.status(403).json({ success: false, message: "You can only edit your own logs." });
+      }
+      const ageMs = Date.now() - new Date(log.createdAt).getTime();
+      if (ageMs > 24 * 60 * 60 * 1000) {
+        return res.status(403).json({ success: false, message: "Logs can only be edited within 24 hours." });
+      }
+    }
+
+    const { eggsGood, eggsCracked, eggsSmall, eggsDirty, feedQuantity, mortalityCount, waterQuantity, notes } = req.body;
+
+    const updated = await prisma.dailyLog.update({
+      where: { id },
+      data: {
+        ...(eggsGood !== undefined && { eggsGood: parseInt(eggsGood) }),
+        ...(eggsCracked !== undefined && { eggsCracked: parseInt(eggsCracked) }),
+        ...(eggsSmall !== undefined && { eggsSmall: parseInt(eggsSmall) }),
+        ...(eggsDirty !== undefined && { eggsDirty: parseInt(eggsDirty) }),
+        ...(feedQuantity !== undefined && { feedQuantity: parseFloat(feedQuantity) }),
+        ...(mortalityCount !== undefined && { mortalityCount: parseInt(mortalityCount) }),
+        ...(waterQuantity !== undefined && { waterQuantity: parseFloat(waterQuantity) }),
+        ...(notes !== undefined && { notes }),
+      },
+    });
+
+    res.json({ success: true, data: updated });
+  } catch (error) {
+    console.error("UPDATE LOG ERROR:", error);
+    res.status(500).json({ success: false, message: "Failed to update log" });
+  }
+}
+
+module.exports = { createLog, getFlockDailyLogs, updateLog };
+

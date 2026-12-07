@@ -10,6 +10,9 @@ const {
 
 const router = express.Router();
 
+const { updateLog } = require("../controllers/dailyLogsController");
+router.patch("/:id", authenticate, updateLog);
+
 // Create a daily log using POST /api/logs
 router.post("/", authenticate, createLog);
 

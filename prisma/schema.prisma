@@ -129,6 +129,7 @@ model FarmMember {
   farmId     String   @db.Uuid
   userId     String   @db.Uuid
   roleOnFarm UserRole @default(ATTENDANT)
+  title       String? 
   permissions String? 
   createdAt  DateTime @default(now())
 
@@ -136,6 +137,7 @@ model FarmMember {
   user User @relation(fields: [userId], references: [id])
 
   @@unique([farmId, userId])
+  active Boolean @default(true)
 }
 
 //  BIRDS 
@@ -424,6 +426,8 @@ model InvitationCode {
   code       String   @unique
   farmId     String   @db.Uuid
   roleOnFarm UserRole @default(ATTENDANT)
+  title      String?  
+  permissions String? 
   status     String   @default("PENDING") // PENDING, USED
   createdAt  DateTime @default(now())
   expiresAt  DateTime

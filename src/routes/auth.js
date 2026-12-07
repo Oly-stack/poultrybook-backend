@@ -89,9 +89,15 @@ router.get('/me', authMiddleware, async (req, res) => {
   try {
     const user = await prisma.user.findUnique({ 
       where: { id: req.user.userId },
-      select: { id: true, name: true, email: true, role: true }
+      select: { id: true, name: true, email: true, phone: true, role: true }
     });
-    res.json(user);
+    res.json({
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  permanentId: user.phone, 
+  role: user.role,
+  });
   } catch (error) {
     console.error("ME ERROR:", error);
     res.status(500).json({ error: 'Server error.' });
@@ -116,7 +122,7 @@ router.post('/forgot-password', async (req, res) => {
 
     // Generate a cryptographically secure 32-byte hex token
     const resetToken = crypto.randomBytes(32).toString('hex');
-    const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+    const resetTokenExpiry = new Date(Date.now() + 15 * 60 * 1000); 
 
     await prisma.user.update({
       where: { id: user.id },
@@ -128,7 +134,7 @@ router.post('/forgot-password', async (req, res) => {
     
     // Send the email
 await resend.emails.send({
-  from: 'onboarding@resend.dev', // Resend's default testing email
+  from: 'onboarding@resend.dev', 
   to: user.email,
   subject: 'PoultryBook Password Reset',
   html: `<p>You requested a password reset. Click the link below:</p>
@@ -253,6 +259,8 @@ router.post('/register-attendant', async (req, res) => {
           farmId: invite.farmId,
           userId: user.id,
           roleOnFarm: invite.roleOnFarm,
+          title: invite.title,              
+          permissions: invite.permissions, 
         },
       });
 

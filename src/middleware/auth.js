@@ -11,9 +11,15 @@ module.exports = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
     req.user = decoded; // { userId, role }
     next();
   } catch (error) {
     res.status(401).json({ error: 'Invalid or expired token.' });
   }
+  
 };
+
+const membership = await prisma.farmMember.findFirst({
+  where: { userId: decoded.userId, active: false },
+});

@@ -22,7 +22,7 @@ const createMember = async function (req, res, next) {
     if (!user) {
       const bcrypt = require('bcryptjs');
       const salt = await bcrypt.genSalt(10);
-      // Default password is 'password123'. The frontend should tell the Owner to tell the Attendant to change this.
+      // Default password is 'password123'. 
       const passwordHash = await bcrypt.hash("password123", salt); 
 
       user = await prisma.user.create({
@@ -91,20 +91,27 @@ const getMembers = async function (req, res, next) {
 
     //fetch all members belonging to this farm and sort by desc
     const members = await prisma.farmMember.findMany({
-      where: { farmId },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+  where: { farmId },
+  include: {
+    user: { select: { id: true, name: true, email: true, phone: true } },
+  },
+  orderBy: { createdAt: "desc" },
+});
+
+const formatted = members.map((m) => ({
+  id: m.id,
+  userId: m.userId,
+  name: m.user.name,
+  email: m.user.email,
+  permanentId: m.user.phone,
+  roleOnFarm: m.roleOnFarm,
+  title: m.title,
+  permissions: m.permissions ? JSON.parse(m.permissions) : [],
+  active: m.active,
+  createdAt: m.createdAt,
+}));
+
+res.json({ success: true, count: formatted.length, data: formatted });
 
     //send member users data to the frontend
     return res.status(200).json({
@@ -121,111 +128,29 @@ const getMembers = async function (req, res, next) {
 };
 
 // Update member role  PATCH /api/v1/members/:memberId
-const modifyMembers = async function (req, res, next) {
+const modifyMembers = async function (req, res) {
   try {
-    //get member user ID and current role before modification
     const { memberId } = req.params;
-    const { roleOnFarm } = req.body;
+    const { roleOnFarm, active } = req.body;
 
-    //Throw error response if role isn't member or owner
-    if (!VALID_ROLES.includes(roleOnFarm)) {
-      return res.status(400).json({
-        success: false,
-        message: "roleOnFarm must be OWNER or ATTENDANT",
-      });
+    const data = {};
+    if (roleOnFarm !== undefined) {
+      if (!["OWNER", "ATTENDANT"].includes(roleOnFarm)) {
+        return res.status(400).json({ success: false, message: "Invalid role" });
+      }
+      data.roleOnFarm = roleOnFarm;
     }
+    if (active !== undefined) data.active = active;
 
-    //find member
-    const member = await prisma.farmMember.findUnique({
+    const updated = await prisma.farmMember.update({
       where: { id: memberId },
-      include: {
-        farm: true,
-      },
+      data,
+      include: { user: { select: { id: true, name: true, email: true, phone: true } } },
     });
 
-    //throw error if farm member doesn't exits or isn't found
-    if (!member) {
-      return res.status(404).json({
-        success: false,
-        message: "Farm member not found",
-      });
-    }
-
-    const updatedMember = await prisma.$transaction(async (tx) => {
-      // Promote member to OWNER
-      if (roleOnFarm === "OWNER") {
-        // Find the existing owner membership, if present
-        const existingOwner = await tx.farmMember.findFirst({
-          where: {
-            farmId: member.farmId,
-            roleOnFarm: "OWNER",
-            id: { not: memberId },
-          },
-        });
-
-        // Demote the previous owner membership
-        if (existingOwner) {
-          await tx.farmMember.update({
-            where: { id: existingOwner.id },
-            data: { roleOnFarm: "ATTENDANT" },
-          });
-        }
-
-        // Update the farm's actual owner
-        await tx.farm.update({
-          where: { id: member.farmId },
-          data: {
-            ownerId: member.userId,
-          },
-        });
-      }
-
-      // Prevent demoting the current farm owner when there isn't a replacement
-      if (roleOnFarm === "ATTENDANT" && member.farm.ownerId === member.userId) {
-        throw new Error(
-          "Transfer farm ownership before demoting the current owner",
-        );
-      }
-
-      return tx.farmMember.update({
-        where: { id: memberId },
-        data: {
-          roleOnFarm,
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-        },
-      });
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Member role updated successfully",
-      data: updatedMember,
-    });
+    res.json({ success: true, data: updated });
   } catch (error) {
-    console.error("Update member role error:", error);
-
-    if (
-      error.message ===
-      "Transfer farm ownership before demoting the current owner"
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to update member role",
-    });
+    res.status(500).json({ success: false, message: "Failed to update member" });
   }
 };
 
