@@ -40,6 +40,8 @@ router.delete(
 );
 
 // POST /api/v1/farms/:farmId/invite
+const { generateCode } = require("../utils/generateCode");
+
 router.post(
   "/farms/:farmId/invite",
   authenticate,
@@ -49,23 +51,35 @@ router.post(
       const { farmId } = req.params;
       const { roleOnFarm = "ATTENDANT", title, permissions } = req.body;
 
-      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
       const expiresAt = new Date();
-      expiresAt.setHours(expiresAt.getHours() + 24);
+      expiresAt.setHours(expiresAt.getHours() + 48); // 48 hours
 
-      const invite = await prisma.invitationCode.create({
-        data: {
-          code,
-          farmId,
-          roleOnFarm,
-          title,
-          permissions: permissions ? JSON.stringify(permissions) : null,
-          expiresAt,
-        },
-      });
+      // Retry up to 3 times on unique collision
+      let invite;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const code = generateCode(8);
+        try {
+          invite = await prisma.invitationCode.create({
+            data: {
+              code,
+              farmId,
+              roleOnFarm,
+              title,
+              permissions: permissions ? JSON.stringify(permissions) : null,
+              createdById: req.user.userId,
+              expiresAt,
+            },
+          });
+          break;
+        } catch (err) {
+          if (err.code !== "P2002" || attempt === 2) throw err;
+          // P2002 = unique constraint violation; retry with new code
+        }
+      }
 
       res.status(201).json({ success: true, data: invite });
     } catch (error) {
+      console.error("INVITE ERROR:", error);
       res.status(500).json({ success: false, message: "Failed to generate code" });
     }
   }
@@ -75,18 +89,18 @@ router.post(
 router.post("/invites/verify", async (req, res) => {
   try {
     const { code } = req.body;
-    if (!code) return res.status(400).json({ success: false, message: "Code is required" });
+    // Always return the same error message to prevent enumeration
+    const genericError = { success: false, message: "Invalid or expired code" };
+
+    if (!code) return res.status(400).json(genericError);
 
     const invite = await prisma.invitationCode.findUnique({
       where: { code: code.toUpperCase() },
       include: { farm: { select: { name: true } } },
     });
 
-    if (!invite || invite.status === "USED") {
-      return res.status(400).json({ success: false, message: "Invalid or already used code" });
-    }
-    if (new Date() > invite.expiresAt) {
-      return res.status(400).json({ success: false, message: "This code has expired" });
+    if (!invite || invite.status !== "PENDING" || new Date() > invite.expiresAt) {
+      return res.status(400).json(genericError);
     }
 
     res.json({
@@ -95,7 +109,7 @@ router.post("/invites/verify", async (req, res) => {
         farmName: invite.farm.name,
         roleOnFarm: invite.roleOnFarm,
         title: invite.title,
-        permissions: invite.permissions,
+        permissions: invite.permissions ? JSON.parse(invite.permissions) : [],
       },
     });
   } catch (error) {

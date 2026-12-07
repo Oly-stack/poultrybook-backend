@@ -20,6 +20,17 @@ module.exports = (req, res, next) => {
   
 };
 
-const membership = await prisma.farmMember.findFirst({
-  where: { userId: decoded.userId, active: false },
-});
+const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+// For attendants, verify they're still active on their farm
+if (decoded.role !== "OWNER" && decoded.farmId) {
+  const membership = await prisma.farmMember.findFirst({
+    where: { userId: decoded.userId, farmId: decoded.farmId, active: false },
+  });
+  if (membership) {
+    return res.status(403).json({ error: 'Account deactivated.' });
+  }
+}
+
+req.user = decoded;
+next();
