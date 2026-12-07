@@ -367,4 +367,35 @@ router.post("/register-attendant", async (req, res) => {
   }
 });
 
+// PATCH /api/v1/auth/change-password (Protected)
+router.patch('/change-password', authMiddleware, async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    const userId = req.user.userId;
+
+    if (!oldPassword || !newPassword) {
+      return res.status(400).json({ error: 'Please provide old and new passwords.' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return res.status(404).json({ error: 'User not found.' });
+
+    const validPassword = await bcrypt.compare(oldPassword, user.passwordHash);
+    if (!validPassword) return res.status(400).json({ error: 'Incorrect old password.' });
+
+    const salt = await bcrypt.genSalt(10);
+    const newPasswordHash = await bcrypt.hash(newPassword, salt);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newPasswordHash }
+    });
+
+    res.json({ success: true, message: 'Password updated successfully.' });
+  } catch (error) {
+    console.error("CHANGE PASSWORD ERROR:", error);
+    res.status(500).json({ error: 'Server error.' });
+  }
+});
+
 module.exports = router;
