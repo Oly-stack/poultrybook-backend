@@ -91,17 +91,13 @@ const getMembers = async function (req, res, next) {
   try {
     const { farmId } = req.params;
 
-    const farm = await prisma.farm.findUnique({
-      where: { id: farmId },
-      select: { id: true },
-    });
-
-    if (!farm) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Farm not found" });
+    // 1. Check if farmId is a valid UUID
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!farmId || !uuidRegex.test(farmId)) {
+      return res.status(400).json({ success: false, message: "Invalid farm ID format" });
     }
 
+    // 2. Fetch members directly 
     const members = await prisma.farmMember.findMany({
       where: { farmId },
       include: {
@@ -112,14 +108,11 @@ const getMembers = async function (req, res, next) {
       orderBy: { createdAt: "desc" },
     });
 
+    // 3. Format response
     const formatted = members.map((m) => {
       let parsedPermissions = [];
       if (m.permissions) {
-        try {
-          parsedPermissions = JSON.parse(m.permissions);
-        } catch (e) {
-          parsedPermissions = m.permissions;
-        }
+        try { parsedPermissions = JSON.parse(m.permissions); } catch (e) { parsedPermissions = []; }
       }
 
       return {
@@ -129,7 +122,7 @@ const getMembers = async function (req, res, next) {
         email: m.user?.email || "Unknown",
         permanentId: m.user?.phone || null,
         roleOnFarm: m.roleOnFarm,
-        title: m.title || null,
+        title: m.title || null, 
         permissions: parsedPermissions,
         active: m.active !== undefined ? m.active : true,
         createdAt: m.createdAt,
@@ -142,10 +135,8 @@ const getMembers = async function (req, res, next) {
       data: formatted,
     });
   } catch (error) {
-    console.error("GET MEMBERS ERROR:", error);
-    return res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch farm members" });
+    console.error("GET MEMBERS ERROR:", error); 
+    return res.status(500).json({ success: false, message: "Failed to fetch farm members", error: error.message });
   }
 };
 

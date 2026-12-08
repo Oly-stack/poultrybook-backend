@@ -36,6 +36,9 @@ app.get("/health", (req, res) => {
     time: new Date().toISOString(),
   });
 });
+app.get("/api/v1/health", (req, res) => {
+  res.json({ status: "ok" });
+});
 
 // Mount Routes (Version 1)
 app.use("/api/v1/auth", authRoutes);
