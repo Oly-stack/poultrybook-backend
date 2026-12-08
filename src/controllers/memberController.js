@@ -74,29 +74,53 @@ const getMembers = async function (req, res, next) {
   try {
     //get farm ID from the url's query string
     const { farmId } = req.params;
+    const getMembers = async function (req, res, next) {
+  try {
+    const { farmId } = req.params;
 
-    //find farm
     const farm = await prisma.farm.findUnique({
       where: { id: farmId },
       select: { id: true },
     });
 
-    //throw error if there's no farm
     if (!farm) {
-      return res.status(404).json({
-        success: false,
-        message: "Farm not found",
-      });
+      return res.status(404).json({ success: false, message: "Farm not found" });
     }
 
-    //fetch all members belonging to this farm and sort by desc
     const members = await prisma.farmMember.findMany({
-  where: { farmId },
-  include: {
-    user: { select: { id: true, name: true, email: true, phone: true } },
-  },
-  orderBy: { createdAt: "desc" },
-});
+      where: { farmId },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const formatted = members.map((m) => ({
+      id: m.id,
+      userId: m.userId,
+      name: m.user?.name || "Unknown",
+      email: m.user?.email || "Unknown",
+      permanentId: m.user?.phone || null,
+      roleOnFarm: m.roleOnFarm,
+      title: m.title || null,
+      permissions: m.permissions ? JSON.parse(m.permissions) : [],
+      active: m.active,
+      createdAt: m.createdAt,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      count: formatted.length,
+      data: formatted,
+    });
+  } catch (error) {
+    console.error("GET MEMBERS ERROR:", error);
+    // Return ensures we don't double-send
+    return res.status(500).json({ success: false, message: "Failed to fetch farm members" });
+  }
+};
 
 const formatted = members.map((m) => ({
   id: m.id,

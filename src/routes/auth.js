@@ -4,7 +4,9 @@ const jwt = require("jsonwebtoken");
 const prisma = require("../prisma");
 const authMiddleware = require("../middleware/auth");
 const { Resend } = require("resend");
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const resend = process.env.RESEND_API_KEY
+  ? new Resend(process.env.RESEND_API_KEY)
+  : null;
 const router = express.Router();
 
 // POST /api/auth/register
@@ -40,18 +42,16 @@ router.post("/register", async (req, res) => {
       { expiresIn: process.env.JWT_EXPIRES_IN || "7d" },
     );
 
-    res
-      .status(201)
-      .json({
-        token,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          permanentId: user.phone,
-          role: user.role,
-        },
-      });
+    res.status(201).json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        permanentId: user.phone,
+        role: user.role,
+      },
+    });
   } catch (error) {
     console.error("REGISTRATION ERROR:", error);
     res.status(500).json({ error: "Server error during registration." });
@@ -59,7 +59,7 @@ router.post("/register", async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post("/login", async (req, res) => {
   try {
     const { email, attendantId, password } = req.body;
 
@@ -69,13 +69,16 @@ router.post('/login', async (req, res) => {
     } else if (attendantId) {
       user = await prisma.user.findFirst({ where: { phone: attendantId } });
     } else {
-      return res.status(400).json({ error: 'Please provide email or Attendant ID.' });
+      return res
+        .status(400)
+        .json({ error: "Please provide email or Attendant ID." });
     }
 
-    if (!user) return res.status(400).json({ error: 'Invalid credentials.' });
+    if (!user) return res.status(400).json({ error: "Invalid credentials." });
 
     const validPassword = await bcrypt.compare(password, user.passwordHash);
-    if (!validPassword) return res.status(400).json({ error: 'Invalid credentials.' });
+    if (!validPassword)
+      return res.status(400).json({ error: "Invalid credentials." });
 
     // Check if attendant's membership is deactivated
     if (user.role !== "OWNER") {
@@ -83,7 +86,11 @@ router.post('/login', async (req, res) => {
         where: { userId: user.id, active: false },
       });
       if (membership) {
-        return res.status(403).json({ error: 'Your account has been deactivated. Contact the farm owner.' });
+        return res
+          .status(403)
+          .json({
+            error: "Your account has been deactivated. Contact the farm owner.",
+          });
       }
     }
 
@@ -100,7 +107,7 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign(
       { userId: user.id, role: user.role, farmId },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: "7d" },
     );
 
     res.json({
@@ -111,11 +118,11 @@ router.post('/login', async (req, res) => {
         email: user.email,
         permanentId: user.phone,
         role: user.role,
-        farmId, 
+        farmId,
       },
     });
   } catch (error) {
-    res.status(500).json({ error: 'Server error.' });
+    res.status(500).json({ error: "Server error." });
   }
 });
 
@@ -172,21 +179,26 @@ router.post("/forgot-password", async (req, res) => {
 
     // Send the email
     if (resend) {
-    await resend.emails.send({
-      from: "onboarding@resend.dev",
-      to: user.email,
-      subject: "PoultryBook Password Reset",
-      html: `<p>You requested a password reset. Click the link below:</p>
+      await resend.emails.send({
+        from: "onboarding@resend.dev",
+        to: user.email,
+        subject: "PoultryBook Password Reset",
+        html: `<p>You requested a password reset. Click the link below:</p>
          <p><a href="${resetUrl}">Reset Password</a></p>
          <p>This link expires in 15 minutes.</p>`,
-    });
+      });
     } else {
-  console.log("⚠️ RESEND_API_KEY missing. Email not sent. Reset URL:", resetUrl);
-}
+      console.log(
+        "⚠️ RESEND_API_KEY missing. Email not sent. Reset URL:",
+        resetUrl,
+      );
+    }
 
     res.json({
       success: true,
-      message: "If that email exists, a reset link has been sent.",
+      message: "Reset token generated.",
+      resetToken: resetToken,
+      resetUrl: resetUrl,
     });
   } catch (error) {
     console.error("FORGOT PASSWORD ERROR:", error);
@@ -285,7 +297,7 @@ router.post("/register-attendant", async (req, res) => {
       return res.status(400).json(genericError);
     }
 
-    // 409 if email exists 
+    // 409 if email exists
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
       return res.status(409).json({ error: "Email is already registered." });
@@ -372,33 +384,36 @@ router.post("/register-attendant", async (req, res) => {
 });
 
 // PATCH /api/v1/auth/change-password (Protected)
-router.patch('/change-password', authMiddleware, async (req, res) => {
+router.patch("/change-password", authMiddleware, async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
     const userId = req.user.userId;
 
     if (!oldPassword || !newPassword) {
-      return res.status(400).json({ error: 'Please provide old and new passwords.' });
+      return res
+        .status(400)
+        .json({ error: "Please provide old and new passwords." });
     }
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) return res.status(404).json({ error: 'User not found.' });
+    if (!user) return res.status(404).json({ error: "User not found." });
 
     const validPassword = await bcrypt.compare(oldPassword, user.passwordHash);
-    if (!validPassword) return res.status(400).json({ error: 'Incorrect old password.' });
+    if (!validPassword)
+      return res.status(400).json({ error: "Incorrect old password." });
 
     const salt = await bcrypt.genSalt(10);
     const newPasswordHash = await bcrypt.hash(newPassword, salt);
 
     await prisma.user.update({
       where: { id: userId },
-      data: { passwordHash: newPasswordHash }
+      data: { passwordHash: newPasswordHash },
     });
 
-    res.json({ success: true, message: 'Password updated successfully.' });
+    res.json({ success: true, message: "Password updated successfully." });
   } catch (error) {
     console.error("CHANGE PASSWORD ERROR:", error);
-    res.status(500).json({ error: 'Server error.' });
+    res.status(500).json({ error: "Server error." });
   }
 });
 

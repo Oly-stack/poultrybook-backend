@@ -80,9 +80,9 @@ router.post('/', authMiddleware, async (req, res) => {
             data: {
                 flockId,
                 vaccineName,
-                dueDate,
-                templateId,
-                notes
+                dueDate: new Date(dueDate),
+                templateId: templateId || null,
+                notes: notes || null
             }
         });
         res.status(201).json(vaccination);
